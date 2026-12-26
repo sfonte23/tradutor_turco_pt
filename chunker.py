@@ -1,3 +1,4 @@
+import re
 import os
 from pydub import AudioSegment
 
@@ -10,7 +11,7 @@ def criar_chunks(caminho_audio, pasta_chunks, duracao_minutos=10, forcar=False):
         arquivos_chunks = sorted([
             os.path.join(pasta_chunks, f) for f in os.listdir(pasta_chunks)
             if f.lower().endswith(".mp3")
-        ])
+        ], key=lambda p: int(re.search(r"(\d+)\.mp3$", p).group(1)))  # numerico: parte_2 antes de parte_10
         if arquivos_chunks:
             print(f"⚠️ {len(arquivos_chunks)} chunks já existentes. Pulando corte.")
             # offsets = idx * duracao_minutos*60*1000

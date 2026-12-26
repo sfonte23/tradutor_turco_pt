@@ -1,9 +1,16 @@
+import re
 import os
 from converter_audio import converter_para_mp3
 from chunker import criar_chunks
 from transcrever import transcrever_chunks
 from juntar_legendas import juntar_legendas
 from traduzir_tr_pt import carregar_modelo, detectar_token_pt_br, traduzir_arquivo_srt
+
+def numero_do_chunk(nome):
+    """parte_10.mp3 -> 10 (para ordenar chunks numericamente)."""
+    m = re.search(r"(\d+)\.mp3$", nome)
+    return int(m.group(1)) if m else -1
+
 
 def main():
     print("\n=== GERADOR DE LEGENDAS TURCAS ===")
@@ -37,9 +44,12 @@ def main():
     # 2 - Criar chunks
     if etapa == "0" or etapa == "2":
         arquivos_chunks = criar_chunks(caminho_audio, pasta_chunks, duracao_minutos=10)
+    elif os.path.isdir(pasta_chunks):
+        # ordena pelo numero do chunk: sorted() puro poe parte_10 antes de parte_2 e desloca os tempos
+        nomes = sorted((f for f in os.listdir(pasta_chunks) if f.endswith(".mp3")), key=numero_do_chunk)
+        arquivos_chunks = [(os.path.join(pasta_chunks, f), idx*10*60*1000) for idx, f in enumerate(nomes)]
     else:
-        arquivos_chunks = [(os.path.join(pasta_chunks, f), idx*10*60*1000) 
-                           for idx, f in enumerate(sorted(os.listdir(pasta_chunks))) if f.endswith(".mp3")]
+        arquivos_chunks = []  # etapas 1 e 5 nao precisam dos chunks (antes: FileNotFoundError)
 
     # 3 - Transcrever
     if etapa == "0" or etapa == "3":
